@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>FlowLink — Interview Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080F1C; --s1:#0D1A2E; --s2:#152238; --s3:#1E304F;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.15);
+  --text:#E8EDF4; --text2:rgba(232,237,244,0.55); --text3:rgba(232,237,244,0.28);
+  --gold:#E8A930; --blue:#2E75B6; --blue-bg:rgba(46,117,182,0.15);
+  --green:#2E9E6B; --green-bg:rgba(46,158,107,0.12); --red:#E24B4A; --r:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased;}
+.screen{display:none;height:100vh;flex-direction:column;}
+.screen.active{display:flex;}
+.center-screen{align-items:center;justify-content:center;padding:1.5rem;}
+input{background:var(--s2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:inherit;font-size:14px;padding:10px 13px;outline:none;transition:border-color .15s;width:100%;}
+input:focus{border-color:var(--blue);}
+input::placeholder{color:var(--text3);}
+.btn{background:var(--s3);border:1px solid var(--border2);border-radius:6px;color:var(--text);cursor:pointer;font-family:inherit;font-size:13px;padding:9px 16px;transition:all .15s;white-space:nowrap;}
+.btn:hover:not(:disabled){border-color:rgba(255,255,255,.28);}
+.btn:disabled{opacity:.35;cursor:default;}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500;}
+.btn-primary:hover:not(:disabled){background:#3a82c4;border-color:#3a82c4;}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:#1a0f00;font-weight:600;}
+.btn-gold:hover:not(:disabled){background:#f2b840;}
+.btn-danger{background:transparent;border-color:rgba(226,75,74,.4);color:var(--red);font-size:12px;padding:6px 12px;}
+.btn-danger:hover:not(:disabled){border-color:var(--red);}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--border);background:var(--s1);flex-shrink:0;}
+.brand{display:flex;align-items:center;gap:9px;}
+.brand-name{font-weight:600;font-size:14px;}
+.badge{font-size:10px;padding:2px 8px;border-radius:3px;font-family:'DM Mono',monospace;letter-spacing:.3px;}
+.badge-blue{background:var(--blue-bg);color:#7bbce8;border:1px solid rgba(46,117,182,.25);}
+.badge-gold{background:rgba(232,169,48,.12);color:var(--gold);border:1px solid rgba(232,169,48,.25);}
+.status-dot{width:7px;height:7px;border-radius:50%;}
+.dot-blue{background:var(--blue);}
+.dot-gold{background:var(--gold);animation:blink 1.2s infinite;}
+.dot-green{background:var(--green);}
+.key-card{width:100%;max-width:420px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:2rem;}
+.key-label{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-family:'DM Mono',monospace;margin-bottom:8px;}
+.key-title{font-size:20px;font-weight:500;margin-bottom:6px;}
+.key-sub{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:1.25rem;}
+.err-msg{color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px;}
+.chat-messages{flex:1;overflow-y:auto;padding:14px 14px 4px;display:flex;flex-direction:column;gap:10px;}
+.msg{display:flex;animation:fadeIn .2s ease-out;}
+.msg.agent{justify-content:flex-start;}
+.msg.user{justify-content:flex-end;}
+.msg.center{justify-content:center;}
+.bubble{max-width:84%;padding:10px 14px;font-size:14px;line-height:1.65;border-radius:11px;white-space:pre-line;}
+.bubble.agent{background:var(--s2);border:1px solid var(--border);border-radius:11px 11px 11px 3px;}
+.bubble.user{background:var(--blue);color:#fff;border-radius:11px 11px 3px 11px;}
+.bubble.info{background:rgba(255,255,255,.04);color:var(--text2);font-size:12px;text-align:center;padding:7px 14px;border-radius:6px;}
+.bubble.warn{background:rgba(232,169,48,.1);border:1px solid rgba(232,169,48,.2);color:var(--gold);font-size:12px;text-align:center;padding:8px 14px;border-radius:6px;}
+.summary-panel{flex:1;overflow-y:auto;padding:18px 16px;white-space:pre-wrap;line-height:1.65;font-size:13.5px;color:var(--text);}
+.typing{display:flex;gap:5px;padding:12px 14px;background:var(--s2);border:1px solid var(--border);border-radius:11px 11px 11px 3px;align-items:center;}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);}
+.chat-footer{padding:12px 14px 16px;flex-shrink:0;background:var(--bg);border-top:1px solid var(--border);}
+.input-row{display:flex;gap:8px;}
+.input-row input{flex:1;}
+.done-row{display:flex;gap:8px;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:3px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen center-screen active">
+  <div class="key-card">
+    <div class="key-label">Accesso</div>
+    <div class="key-title">FlowLink — Interview Agent</div>
+    <div class="key-sub">Inserisci la tua email aziendale. L'intervista verrà avviata in base al tuo profilo.</div>
+    <input type="email" id="email-input" placeholder="nome.cognome@azienda.it" autocomplete="email" />
+    <button class="btn btn-gold" style="width:100%;margin-top:10px;" id="login-btn" onclick="startInterview()">Entra →</button>
+    <div class="err-msg" id="login-error"></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="screen-chat" class="screen">
+  <div class="topbar">
+    <div class="brand">
+      <div class="status-dot dot-blue" id="status-dot"></div>
+      <span class="brand-name" id="op-name">—</span>
+      <span class="badge badge-blue" id="area-badge">—</span>
+      <span class="badge badge-gold" id="register-badge">—</span>
+    </div>
+    <div class="topbar-right" style="display:flex;align-items:center;gap:7px;">
+      <span style="font-size:11px;color:var(--text3);" id="counter">0 sc</span>
+      <button class="btn btn-danger" id="close-btn" onclick="finishInterview()">Salva e chiudi</button>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="messages"></div>
+  <div class="summary-panel" id="summary-panel" style="display:none;"></div>
+
+  <div class="chat-footer">
+    <div class="input-row" id="input-row">
+      <input id="chat-input" placeholder="Rispondi all'agente..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}" />
+      <button class="btn btn-primary" id="send-btn" onclick="sendMessage()">Invia</button>
+    </div>
+    <div class="done-row" id="done-row" style="display:none;">
+      <button class="btn btn-gold" style="flex:1;" onclick="downloadResult()">Scarica JSON →</button>
+      <button class="btn" style="flex:1;" onclick="newSession()">Nuova sessione</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessionId = null;
+let profile = null;
+let loading = false;
+let done = false;
+
+const $ = (id) => document.getElementById(id);
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  let body;
+  try { body = await res.json(); } catch { body = { success: false, error: 'Risposta non valida dal server.' }; }
+  return { status: res.status, body };
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function addBubble(type, text) {
+  const messages = $('messages');
+  const wrap = document.createElement('div');
+  const center = type === 'info' || type === 'warn';
+  wrap.className = `msg ${type === 'user' ? 'user' : center ? 'center' : 'agent'}`;
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${type === 'user' ? 'user' : type}`;
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  messages.appendChild(wrap);
+  bubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addTyping() {
+  const messages = $('messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg agent'; wrap.id = 'typing';
+  wrap.innerHTML = '<div class="typing"><div class="typing-dot" style="animation:blink .9s 0s infinite"></div><div class="typing-dot" style="animation:blink .9s .2s infinite"></div><div class="typing-dot" style="animation:blink .9s .4s infinite"></div></div>';
+  messages.appendChild(wrap);
+  wrap.scrollIntoView({ behavior: 'smooth' });
+}
+function removeTyping() { const el = $('typing'); if (el) el.remove(); }
+
+function setLoading(v) {
+  loading = v;
+  $('status-dot').className = v ? 'status-dot dot-gold' : (done ? 'status-dot dot-green' : 'status-dot dot-blue');
+  $('send-btn').disabled = v;
+  $('close-btn').disabled = v;
+  $('chat-input').disabled = v;
+  if (v) addTyping(); else removeTyping();
+}
+
+function updateCounter(n) { $('counter').textContent = `${n} sc`; }
+
+async function startInterview() {
+  const email = $('email-input').value.trim();
+  if (!email) return;
+  $('login-error').textContent = '';
+  $('login-btn').disabled = true;
+  $('login-btn').textContent = 'Avvio…';
+  const { body } = await api('/api/sessions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  $('login-btn').disabled = false;
+  $('login-btn').textContent = 'Entra →';
+  if (!body.success) { $('login-error').textContent = body.error || 'Errore di accesso.'; return; }
+  const d = body.data;
+  sessionId = d.session_id;
+  profile = d.profile;
+  done = false;
+  $('op-name').textContent = profile.name;
+  $('area-badge').textContent = d.area;
+  $('register-badge').textContent = d.register;
+  $('messages').innerHTML = '';
+  $('summary-panel').style.display = 'none';
+  $('messages').style.display = 'flex';
+  $('input-row').style.display = 'flex';
+  $('done-row').style.display = 'none';
+  $('close-btn').style.display = '';
+  updateCounter(d.exchange_count);
+  showScreen('screen-chat');
+  addBubble('agent', d.opening_question);
+  $('chat-input').focus();
+}
+
+async function sendMessage() {
+  if (loading || done) return;
+  const input = $('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addBubble('user', text);
+  setLoading(true);
+  const { body } = await api(`/api/sessions/${sessionId}/message`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  });
+  setLoading(false);
+  if (!body.success) { addBubble('warn', body.error || 'Errore.'); return; }
+  const d = body.data;
+  addBubble('agent', d.reply);
+  updateCounter(d.exchange_count);
+  if (d.done) {
+    addBubble('info', 'Soglia di completezza raggiunta — generazione sintesi…');
+    await loadSummary();
+  } else {
+    input.focus();
+  }
+}
+
+async function finishInterview() {
+  if (loading || done) return;
+  setLoading(true);
+  addBubble('info', 'Chiusura in corso — generazione sintesi…');
+  await loadSummary();
+  setLoading(false);
+}
+
+async function loadSummary() {
+  const { body } = await api(`/api/sessions/${sessionId}/finish`, { method: 'POST' });
+  if (!body.success) { addBubble('warn', body.error || 'Errore nella generazione della sintesi.'); return; }
+  showSummary(body.data.summary);
+}
+
+function showSummary(summary) {
+  done = true;
+  $('messages').style.display = 'none';
+  const panel = $('summary-panel');
+  panel.textContent = summary;
+  panel.style.display = 'block';
+  $('input-row').style.display = 'none';
+  $('done-row').style.display = 'flex';
+  $('close-btn').style.display = 'none';
+  $('status-dot').className = 'status-dot dot-green';
+}
+
+async function downloadResult() {
+  const { body } = await api(`/api/sessions/${sessionId}/result`);
+  if (!body.success) return;
+  const data = body.data;
+  const name = (data.profile?.name || 'operatore').replace(/\s+/g, '_');
+  const date = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `RKC_${name}_${data.area}_${date}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function newSession() {
+  sessionId = null; profile = null; done = false;
+  $('email-input').value = '';
+  $('login-error').textContent = '';
+  showScreen('screen-login');
+  $('email-input').focus();
+}
+
+$('email-input').addEventListener('keydown', e => { if (e.key === 'Enter') startInterview(); });
+</script>
+</body>
+</html>

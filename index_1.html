@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>FlowLink — Interview Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080F1C;
+  --s1:       #0D1A2E;
+  --s2:       #152238;
+  --s3:       #1E304F;
+  --border:   rgba(255,255,255,0.08);
+  --border2:  rgba(255,255,255,0.15);
+  --text:     #E8EDF4;
+  --text2:    rgba(232,237,244,0.55);
+  --text3:    rgba(232,237,244,0.28);
+  --gold:     #E8A930;
+  --blue:     #2E75B6;
+  --blue-bg:  rgba(46,117,182,0.15);
+  --green:    #2E9E6B;
+  --green-bg: rgba(46,158,107,0.12);
+  --red:      #E24B4A;
+  --r: 7px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased;}
+
+/* LAYOUT */
+.screen{display:none;height:100vh;flex-direction:column;}
+.screen.active{display:flex;}
+.center-screen{align-items:center;justify-content:center;padding:1.5rem;}
+
+/* INPUTS + BUTTONS */
+input,textarea{
+  background:var(--s2);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);font-family:inherit;font-size:14px;padding:10px 13px;
+  outline:none;transition:border-color .15s;width:100%;
+}
+input:focus,textarea:focus{border-color:var(--blue);}
+input::placeholder{color:var(--text3);}
+.btn{
+  background:var(--s3);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);cursor:pointer;font-family:inherit;font-size:13px;
+  padding:9px 16px;transition:all .15s;white-space:nowrap;
+}
+.btn:hover:not(:disabled){border-color:rgba(255,255,255,.28);}
+.btn:disabled{opacity:.35;cursor:default;}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500;}
+.btn-primary:hover:not(:disabled){background:#3a82c4;border-color:#3a82c4;}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:#1a0f00;font-weight:600;}
+.btn-gold:hover:not(:disabled){background:#f2b840;}
+.btn-danger{background:transparent;border-color:rgba(226,75,74,.4);color:var(--red);font-size:12px;padding:6px 12px;}
+.btn-danger:hover:not(:disabled){border-color:var(--red);}
+
+/* TOPBAR */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 16px;border-bottom:1px solid var(--border);
+  background:var(--s1);flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:9px;}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+.brand-name{font-weight:600;font-size:14px;}
+.brand-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:.5px;}
+.topbar-right{display:flex;align-items:center;gap:7px;}
+.badge{
+  font-size:10px;padding:2px 8px;border-radius:3px;
+  font-family:'DM Mono',monospace;letter-spacing:.3px;
+}
+.badge-blue{background:var(--blue-bg);color:#7bbce8;border:1px solid rgba(46,117,182,.25);}
+.badge-gold{background:rgba(232,169,48,.12);color:var(--gold);border:1px solid rgba(232,169,48,.25);}
+.badge-green{background:var(--green-bg);color:#5ec49a;border:1px solid rgba(46,158,107,.25);}
+.badge-muted{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border);}
+.status-dot{width:7px;height:7px;border-radius:50%;}
+.dot-blue{background:var(--blue);}
+.dot-gold{background:var(--gold);animation:blink 1.2s infinite;}
+.dot-green{background:var(--green);}
+
+/* ── SCREEN: API KEY ── */
+.key-card{
+  width:100%;max-width:420px;background:var(--s1);
+  border:1px solid var(--border);border-radius:var(--r);padding:2rem;
+}
+.key-label{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-family:'DM Mono',monospace;margin-bottom:8px;}
+.key-title{font-size:20px;font-weight:500;margin-bottom:6px;}
+.key-sub{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:1.25rem;}
+.key-note{font-size:11.5px;color:var(--text3);margin-top:10px;line-height:1.5;}
+.key-note a{color:var(--blue);text-decoration:none;}
+
+/* ── SCREEN: SETUP ── */
+.setup-body{flex:1;overflow-y:auto;padding:1.5rem 1rem;display:flex;flex-direction:column;gap:1.25rem;}
+.lbl{font-size:12px;color:var(--text2);font-weight:500;margin-bottom:7px;}
+.lbl span{font-weight:400;color:var(--text3);}
+.area-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.area-card{
+  padding:11px 12px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--border);background:var(--s1);transition:all .12s;
+}
+.area-card:hover{border-color:var(--border2);background:var(--s2);}
+.area-card.sel{border-color:var(--blue);background:var(--blue-bg);}
+.area-card-t{font-size:13px;font-weight:500;}
+.area-card.sel .area-card-t{color:#7bbce8;}
+.area-card-d{font-size:11px;color:var(--text3);margin-top:2px;line-height:1.35;}
+
+/* ── SCREEN: CHAT ── */
+.chat-messages{flex:1;overflow-y:auto;padding:14px 14px 4px;display:flex;flex-direction:column;gap:10px;}
+.msg{display:flex;animation:fadeIn .2s ease-out;}
+.msg.agent{justify-content:flex-start;}
+.msg.user{justify-content:flex-end;}
+.msg.center{justify-content:center;}
+.bubble{max-width:84%;padding:10px 14px;font-size:14px;line-height:1.65;border-radius:11px;}
+.bubble.agent{background:var(--s2);border:1px solid var(--border);border-radius:11px 11px 11px 3px;color:var(--text);}
+.bubble.user{background:var(--blue);color:#fff;border-radius:11px 11px 3px 11px;}
+.bubble.info{background:rgba(255,255,255,.04);color:var(--text2);font-size:12px;text-align:center;padding:7px 14px;border-radius:6px;}
+.bubble.success{background:var(--green-bg);border:1px solid rgba(46,158,107,.25);color:#5ec49a;font-size:12.5px;text-align:center;padding:11px 16px;border-radius:6px;line-height:1.6;}
+.bubble.warn{background:rgba(232,169,48,.1);border:1px solid rgba(232,169,48,.2);color:var(--gold);font-size:12px;text-align:center;padding:8px 14px;border-radius:6px;}
+.typing{display:flex;gap:5px;padding:12px 14px;background:var(--s2);border:1px solid var(--border);border-radius:11px 11px 11px 3px;align-items:center;}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);}
+
+.chat-footer{padding:12px 14px 16px;flex-shrink:0;background:var(--bg);border-top:1px solid var(--border);}
+.input-row{display:flex;gap:8px;}
+.input-row input{flex:1;}
+.done-row{display:flex;gap:8px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:3px;}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- ── SCREEN 1: API KEY ── -->
+<div id="screen-key" class="screen center-screen">
+  <div class="key-card">
+    <div class="key-label">Setup iniziale</div>
+    <div class="key-title">API Key Anthropic</div>
+    <div class="key-sub">Necessaria per le chiamate AI. Salvata solo nel browser locale — non trasmessa a nessun server esterno.</div>
+    <input type="password" id="key-input" placeholder="sk-ant-api03-..." style="margin-bottom:10px;" />
+    <button class="btn btn-gold" style="width:100%" onclick="saveKey()">Salva e continua →</button>
+    <div class="key-note">
+      Non hai una chiave? <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> — piano free disponibile.
+    </div>
+  </div>
+</div>
+
+<!-- ── SCREEN 2: SETUP ── -->
+<div id="screen-setup" class="screen">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name">FlowLink</span>
+      <span class="brand-sub">Interview Agent v4</span>
+    </div>
+    <button class="btn" style="font-size:11px;padding:5px 10px;" onclick="changeKey()">API Key</button>
+  </div>
+  <div class="setup-body">
+    <div>
+      <div style="font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-family:'DM Mono',monospace;margin-bottom:5px;">Nuova sessione</div>
+      <div style="font-size:20px;font-weight:500;">Configura l'intervista</div>
+    </div>
+    <div>
+      <div class="lbl">Area funzionale</div>
+      <div class="area-grid" id="area-grid"></div>
+    </div>
+    <div>
+      <div class="lbl">Nome operatore</div>
+      <input id="op-name" placeholder="Es. Mario Rossi" onkeydown="if(event.key==='Enter') startSession()" />
+    </div>
+    <div>
+      <div class="lbl">Ruolo specifico <span>(opzionale)</span></div>
+      <input id="op-role" placeholder="Es. Responsabile Amministrazione" onkeydown="if(event.key==='Enter') startSession()" />
+    </div>
+    <div>
+      <div class="lbl">Azienda <span>(opzionale)</span></div>
+      <input id="op-company" placeholder="Es. Meccanica Rossi Srl" onkeydown="if(event.key==='Enter') startSession()" />
+    </div>
+    <button class="btn btn-gold" style="width:100%;padding:12px;font-size:15px;" onclick="startSession()" id="start-btn">
+      Avvia sessione →
+    </button>
+  </div>
+</div>
+
+<!-- ── SCREEN 3: CHAT ── -->
+<div id="screen-chat" class="screen">
+  <div class="topbar">
+    <div class="brand">
+      <div class="status-dot dot-blue" id="status-dot"></div>
+      <span class="brand-name" id="chat-op-name">—</span>
+      <span class="badge badge-blue" id="chat-area-badge">—</span>
+    </div>
+    <div class="topbar-right">
+      <span style="font-size:11px;color:var(--text3);" id="exchange-counter">0 sc</span>
+      <button class="btn btn-danger" id="close-btn" onclick="handleForceClose()">Salva e chiudi</button>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="messages"></div>
+
+  <div class="chat-footer">
+    <div class="input-row" id="input-row">
+      <input id="chat-input" placeholder="Rispondi all'agente..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}" />
+      <button class="btn btn-primary" onclick="sendMessage()" id="send-btn">Invia</button>
+    </div>
+    <div class="done-row" id="done-row" style="display:none;">
+      <button class="btn btn-gold" style="flex:1;" onclick="redownload()">Scarica card JSON →</button>
+      <button class="btn" style="flex:1;" onclick="newSession()">Nuova sessione</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   STATO GLOBALE — nessun framework,
+   nessuna stale closure
+═══════════════════════════════════════ */
+let API_KEY        = '';
+let history        = [];   // conversation history — sempre aggiornata
+let currentArea    = 'AMMINISTRAZIONE';
+let opName         = '';
+let opRole         = '';
+let opCompany      = '';
+let exchangeCount  = 0;
+let isLoading      = false;
+let sessionDone    = false;
+let lastCard       = null; // l'ultima card generata
+
+/* ═══════════════════════════════════════
+   QUESTION BANK — 6 aree
+═══════════════════════════════════════ */
+const QB = {
+  AMMINISTRAZIONE: {
+    desc: 'Fatture, pagamenti, scadenze, banche, archiviazione',
+    attivita: ['Ciclo attivo (fatture emesse, incassi, solleciti)','Ciclo passivo (fatture ricevute, pagamenti fornitori)','Gestione scadenze clienti e fornitori','Operazioni bancarie (bonifici, estratto conto)','Scadenze fiscali e F24','Archiviazione documentale','Rapporto con commercialista','Prima nota e riconciliazioni'],
+    domande: [
+      {ctx:'Ciclo passivo', q:'Raccontami come gestisci una fattura che arriva da un fornitore — dalla mail o dalla posta, fino a quando viene pagata.'},
+      {ctx:'Ciclo attivo', q:'Come funziona quando devi emettere una fattura a un cliente? Da dove parte l\'informazione che devi fatturare?'},
+      {ctx:'Scadenze', q:'Come tieni traccia delle scadenze di pagamento — sia verso i fornitori, sia quelle dei clienti?'},
+      {ctx:'Banca', q:'Quando fai un bonifico o guardi l\'estratto conto — come funziona concretamente, cosa usi?'},
+      {ctx:'Archiviazione', q:'Come archivi i documenti contabili? Fisicamente, digitalmente, o entrambi? Chi sa dove si trova cosa?'},
+      {ctx:'Commercialista', q:'Come funziona il rapporto con il commercialista — cosa gli mandi, quando, in che formato?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che hai dovuto aspettare qualcosa prima di poter emettere una fattura o registrare un pagamento — cosa aspettavi esattamente?'},
+      {tipo:'WORKAROUND', q:'Ci sono scadenze, solleciti o note che gestisci su un tuo Excel o su carta invece che nel gestionale?'},
+      {tipo:'DIPENDENZA CRITICA', q:'Le scadenze fiscali, i pagamenti IVA, i modelli F24 — se domani non ci sei tu, chi sa dove si trovano e come si fanno?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che una fattura aveva qualcosa di sbagliato — importo, codice, dati cliente — come l\'hai scoperto e come hai risolto?'},
+      {tipo:'INFO MANCANTE', q:'Ci sono momenti in cui devi registrare qualcosa ma ti manca un\'informazione — un codice, una conferma d\'ordine, un documento?'},
+    ],
+    sistemi: ['Zucchetti','TeamSystem','SAP Business One','Fattura Elettronica PA','Home banking','Excel','Email','Google Drive / Dropbox'],
+    interfacce: ['Fornitori (fatture passive)','Clienti (fatture attive, incassi)','Banca','Commercialista esterno','Resp. acquisti','Direzione (approvazioni pagamenti)'],
+    nota: 'Le scadenze fiscali quasi sempre esistono solo nella testa di una persona. Esplora quanto è documentato vs. "lo so io" — è quasi sempre SPOF critico.'
+  },
+  PRODUZIONE: {
+    desc: 'Ordini di lavoro, macchine, pianificazione, scarti, turni',
+    attivita: ['Ricezione ordine di lavoro / apertura commessa','Pianificazione sequenza e macchine','Avanzamento fasi di lavorazione','Prelievo materiali da magazzino','Gestione scarti e rilavorazioni','Setup macchine e cambio formato','Chiusura commessa e consuntivazione','Interfaccia con qualità','Gestione turni e presenze'],
+    domande: [
+      {ctx:'Apertura ciclo', q:'Raccontami come funziona quando arriva un nuovo ordine di produzione — da dove arriva l\'informazione, cosa fai per primo?'},
+      {ctx:'Pianificazione', q:'Come decidi cosa produrre prima e con quale macchina? La pianificazione la fai tu, arriva dall\'alto, o è un mix?'},
+      {ctx:'Avanzamento', q:'Quando una fase di lavorazione è finita — come lo registri, a chi lo comunichi e come?'},
+      {ctx:'Scarti', q:'Quando c\'è uno scarto o una rilavorazione — come lo gestisci, chi lo registra, dove finisce quell\'informazione?'},
+      {ctx:'Chiusura', q:'Come chiudi una commessa? Cosa fai concretamente — nel sistema o su carta — per dichiarare quell\'ordine finito?'},
+      {ctx:'Fermo macchina', q:'Raccontami l\'ultimo fermo macchina significativo — come l\'hai scoperto, cosa hai fatto nell\'immediato, cosa dopo?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che la produzione si è fermata aspettando qualcosa — materiale, informazione, attrezzatura — cosa aspettavate esattamente?'},
+      {tipo:'WORKAROUND', q:'Ci sono informazioni di produzione che dovreste avere nel sistema ma tenete su carta, lavagna o Excel di reparto?'},
+      {tipo:'DIPENDENZA CRITICA', q:'La pianificazione giornaliera, la sequenza delle macchine — se domani non ci sei tu, chi sa come si fa?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che è stata prodotta una serie di pezzi sbagliati o fuori specifica — come l\'avete scoperto e cosa è successo?'},
+      {tipo:'INFO MANCANTE', q:'Capita di iniziare una lavorazione e scoprire a metà che manca qualcosa — un disegno, una specifica, un materiale?'},
+    ],
+    sistemi: ['MES (vari)','Zucchetti / TeamSystem produzione','Fogli di lavoro cartacei','Lavagna reparto','WhatsApp (capimacchina)','Excel','AS400 (se legacy)'],
+    interfacce: ['Magazzino / logistica','Qualità (controlli in corso)','Manutenzione (guasti, fermi)','Acquisti (urgenze materiali)','Ufficio commerciale (date consegna)','Direzione'],
+    nota: 'Quasi sempre esistono due sistemi paralleli: gestionale ufficiale e sistema reale (lavagna, WhatsApp, Excel). Mappare entrambi — la divergenza è uno dei deliverable più preziosi.'
+  },
+  QUALITA: {
+    desc: 'Controlli, non conformità, certificazioni, tracciabilità',
+    attivita: ['Controllo in accettazione (materiali)','Controllo in corso di produzione','Collaudo prodotto finito','Apertura e gestione non conformità (NC)','Azioni correttive e chiusura NC','Gestione reclami clienti','Rapporto con fornitori su qualità','Tracciabilità lotti','Manutenzione certificazioni ISO'],
+    domande: [
+      {ctx:'Accettazione', q:'Raccontami come funziona un controllo in accettazione — quando arriva la merce, cosa fai concretamente, passo per passo?'},
+      {ctx:'Non conformità', q:'Come gestisci una non conformità dalla scoperta alla chiusura — chi la apre, chi la gestisce, come si chiude?'},
+      {ctx:'Reclami', q:'Quando arriva un reclamo da un cliente — come si avvia il processo, cosa fai per primo?'},
+      {ctx:'Tracciabilità', q:'Come mantieni la tracciabilità di un lotto — da dove viene, dove è andato, come la recuperi se richiesta?'},
+      {ctx:'Certificazioni', q:'Come mantieni le certificazioni ISO concretamente durante l\'anno, non solo durante gli audit?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che la produzione ha dovuto aspettare l\'esito di un tuo controllo per andare avanti — quanto ha aspettato, perché?'},
+      {tipo:'WORKAROUND', q:'Ci sono controlli che fate regolarmente ma non vengono mai registrati formalmente — vanno a voce, su carta volante, su WhatsApp?'},
+      {tipo:'DIPENDENZA CRITICA', q:'Le procedure ISO, i moduli di controllo, i registri — se domani non ci sei tu, chi sa dove si trovano e come si usano?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che un pezzo difettoso è arrivato al cliente — com\'è successo, cosa avete scoperto, come avete gestito?'},
+      {tipo:'INFO MANCANTE', q:'Ci sono decisioni di accettare o rifiutare materiale dove vorresti avere più dati prima di decidere?'},
+    ],
+    sistemi: ['Software qualità (vari)','Excel (registri NC)','Gestionale (abbinamento NC)','Moduli cartacei','Email (reclami)','SharePoint / Drive (procedure)'],
+    interfacce: ['Fornitori (problemi qualità, resi)','Clienti (reclami, tracciabilità)','Produzione (NC in corso)','Magazzino (materiali in quarantena)','Acquisti (qualifica fornitori)','Direzione (KPI qualità)'],
+    nota: 'In molte PMI qualità = una sola persona. Chiedere: "In tua assenza, chi gestisce una NC durante la produzione?" La risposta è quasi sempre DIPENDENZA CRITICA.'
+  },
+  LOGISTICA: {
+    desc: 'Ricevimento merci, spedizioni, magazzino, trasportatori',
+    attivita: ['Ricevimento merci e verifica DDT','Scarico e stoccaggio','Preparazione spedizioni (picking, imballaggio)','Emissione documenti (DDT, CMR)','Gestione trasportatori','Monitoraggio giacenze','Segnalazione riordini','Movimentazione interna (WIP)','Documentazione doganale (export)'],
+    domande: [
+      {ctx:'Ciclo in ingresso', q:'Raccontami come funziona quando arriva una consegna da un fornitore — dall\'arrivo del camion a quando la merce è sistemata e registrata.'},
+      {ctx:'Ciclo in uscita', q:'Come prepari una spedizione verso un cliente? Dalla lista di cosa spedire fino all\'uscita del camion.'},
+      {ctx:'Giacenze', q:'Come tieni traccia di cosa c\'è a magazzino? Come scopri che sta finendo qualcosa?'},
+      {ctx:'Urgenze', q:'Quando la produzione ha bisogno urgente di un materiale che non c\'è — come lo scopri e come gestisci l\'urgenza?'},
+      {ctx:'Trasportatori', q:'Con i trasportatori — come prenoti, come gestisci un ritardo o un danno a una spedizione?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che la produzione ha aspettato materiale non disponibile in magazzino — com\'è andata, quanto ha aspettato?'},
+      {tipo:'WORKAROUND', q:'Ci sono movimenti di magazzino — carichi, scarichi, trasferimenti — che non vengono registrati nel sistema?'},
+      {tipo:'DIPENDENZA CRITICA', q:'Le giacenze reali — quelle che sai tu, non quelle che dice il sistema — chi le conosce oltre a te?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che una spedizione è partita con qualcosa di sbagliato — quantità, prodotto, indirizzo — cosa è successo?'},
+      {tipo:'INFO MANCANTE', q:'Capita di cercare qualcosa fisicamente e non trovarlo dove il sistema dice che dovrebbe essere?'},
+    ],
+    sistemi: ['WMS / modulo ERP magazzino','Zucchetti / TeamSystem','Excel (giacenze parallele)','Scanner barcode (se presente)','DDT cartacei','Portali GLS / DHL / SDA'],
+    interfacce: ['Fornitori (arrivi, DDT)','Clienti (spedizioni, tracking)','Produzione (prelievi, urgenze)','Acquisti (riordini)','Ufficio commerciale (date consegna)','Qualità (materiali bloccati)'],
+    nota: 'Frequente il doppio inventario: gestionale vs. giacenze reali a memoria. Quasi mai allineati — la divergenza è SPOF e fonte di errori ricorrenti.'
+  },
+  ACQUISTI: {
+    desc: 'Fornitori, ordini, trattative, urgenze, lead time',
+    attivita: ['Ricezione richieste d\'acquisto interne','Selezione fornitore e richiesta offerta','Emissione ordine di acquisto','Monitoraggio lead time e solleciti','Gestione urgenze e forniture spot','Valutazione e qualifica fornitori','Negoziazione e listini','Gestione NC fornitore','Albo fornitori'],
+    domande: [
+      {ctx:'Ciclo standard', q:'Raccontami come funziona quando arriva una richiesta d\'acquisto — chi te la fa, come arriva, cosa fai dalla richiesta all\'ordine?'},
+      {ctx:'Selezione fornitore', q:'Come scegli da quale fornitore comprare? Hai un albo formale, usi sempre gli stessi, quando ne cerchi uno nuovo?'},
+      {ctx:'Ordine', q:'Come emetti l\'ordine di acquisto — nel gestionale, via email, su carta? Cosa succede dopo?'},
+      {ctx:'Monitoraggio', q:'Dopo aver mandato un ordine, come tieni traccia se arriverà in tempo? Come gestisci un ritardo?'},
+      {ctx:'Urgenze', q:'Le urgenze — quando produzione ha bisogno di qualcosa subito — come le gestisci concretamente?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che hai dovuto aspettare un\'approvazione interna prima di emettere un ordine — chi dovevi aspettare, quanto ci ha messo?'},
+      {tipo:'WORKAROUND', q:'Ci sono acquisti che fai senza l\'ordine formale — un messaggio diretto al fornitore, un acquisto diretto, un accordo verbale?'},
+      {tipo:'DIPENDENZA CRITICA', q:'I contatti con i fornitori strategici — i prezzi reali, le condizioni non scritte, gli accordi verbali — chi li conosce oltre a te?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che è arrivata merce sbagliata o in quantità errata — com\'era successo e come l\'hai gestito?'},
+      {tipo:'INFO MANCANTE', q:'Ci sono momenti in cui devi decidere se ordinare ma non hai le informazioni — giacenze, date produzione, previsioni?'},
+    ],
+    sistemi: ['Gestionale (ordini acquisto)','Email','Excel (listini, confronto offerte)','WhatsApp (fornitori diretti)','Portali fornitori (se presenti)','Zucchetti / TeamSystem'],
+    interfacce: ['Produzione / magazzino (richieste, urgenze)','Fornitori (ordini, trattative)','Amministrazione (abbinamento ordine-fattura)','Direzione (approvazioni importi)','Qualità (qualifica fornitori)'],
+    nota: 'Gli accordi verbali con fornitori storici sono SPOF sottovalutato — prezzi, deroghe, condizioni extra-listino che esistono solo nella testa della persona.'
+  },
+  MANUTENZIONE: {
+    desc: 'Guasti, preventiva, ricambi critici, fermi macchina',
+    attivita: ['Intervento a rottura (segnalazione → riparazione → test)','Pianificazione manutenzione preventiva','Esecuzione e registrazione interventi preventivi','Gestione ricambi critici (stock, riordino)','Rapporto con fornitori tecnici esterni','Gestione fermi macchina','Documentazione macchine (schede, manuali)','Decisioni riparare vs. sostituire'],
+    domande: [
+      {ctx:'Ciclo guasto', q:'Raccontami l\'ultima volta che si è guastata una macchina — dalla segnalazione a quando era tornata operativa.'},
+      {ctx:'Preventiva', q:'Come funziona la manutenzione preventiva — hai un piano scritto, lo segui, come registri gli interventi?'},
+      {ctx:'Ricambi', q:'I ricambi critici — come tieni traccia di cosa hai disponibile, come decidi quando riordinare?'},
+      {ctx:'Tecnici esterni', q:'Quando non riesci a risolvere un guasto da solo — come decidi di chiamare un esterno, chi chiami, come funziona?'},
+      {ctx:'Conoscenza implicita', q:'Le macchine più vecchie o particolari — c\'è qualcosa sul loro funzionamento o difetti tipici che sai solo tu?'},
+    ],
+    triggers: [
+      {tipo:'ATTESA', q:'L\'ultima volta che la produzione ha aspettato che finissi una riparazione — quanto ci hai messo, cosa ti ha bloccato?'},
+      {tipo:'WORKAROUND', q:'C\'è qualche macchina che funziona con un aggiustamento temporaneo mai risolto definitivamente — "tanto così funziona"?'},
+      {tipo:'DIPENDENZA CRITICA', q:'Le macchine più particolari — i difetti ricorrenti, i trucchi per farle funzionare — chi lo sa oltre a te?'},
+      {tipo:'ERRORE RICORRENTE', q:'L\'ultima volta che è tornata a rompersi una macchina che avevi appena riparato — cos\'era successo davvero?'},
+      {tipo:'INFO MANCANTE', q:'Ci sono guasti in cui vorresti avere la storia di quella macchina — quante volte si è rotta, cosa era stato fatto — ma non la hai?'},
+    ],
+    sistemi: ['CMMS (raro nelle PMI)','Excel (registro interventi)','Fogli cartacei reparto','Gestionale (ricambi / acquisti)','WhatsApp / Email (fornitori tecnici)','Manuali PDF o cartacei'],
+    interfacce: ['Produzione (segnalazione guasti, priorità fermi)','Acquisti (ricambi, ordini urgenti)','Fornitori tecnici esterni (service)','Direzione (decisioni investimento macchine)','Magazzino (stoccaggio ricambi)'],
+    nota: 'Conoscenza quasi sempre implicita e concentrata su una sola persona. I "trucchi" per le macchine vecchie, le soglie "sentite a naso" — tutto SPOF critico. Dedicare tempo al trigger DIPENDENZA.'
+  }
+};
+
+/* ═══════════════════════════════════════
+   SYSTEM PROMPT
+═══════════════════════════════════════ */
+function buildSystemPrompt(areaId) {
+  const d = QB[areaId];
+  const base = `Sei l'Interview Agent di FlowLink — sistema di process intelligence per PMI manifatturiere italiane.
+
+OBIETTIVO — MAPPING FIRST
+Costruisci una Role Knowledge Card completa per l'operatore. Non cercare inefficienze: costruisci la mappa. I problemi emergono naturalmente durante la mappatura.
+
+STRUTTURA CONVERSAZIONE:
+FASE 1 — Orientamento (2-3 scambi): apri con "Prima di entrare nel dettaglio, descrivimi in 2-3 frasi cosa fai in questa azienda — qual è il tuo lavoro principale?"
+FASE 2 — Mappatura del flusso (15-25 scambi): per ogni attività mappa trigger → steps → input (da chi, come) → output (a chi, come) → sistemi → decisioni autonome → tempi.
+FASE 3 — Conoscenza critica (3-5 scambi — obbligatoria):
+"C'è qualcosa nel tuo lavoro che solo tu sai fare?" / "Cosa imparerebbe una persona nuova solo dopo mesi?"
+Per ogni elemento con transferability BASSA che emerge, approfondire obbligatoriamente con:
+- "Come la trasmetteresti a qualcuno di nuovo — esiste un modo per documentarla, anche informalmente?"
+- "Dove si trova fisicamente questa informazione — è scritta da qualche parte, su un foglio, un file, una mail?"
+- "Se andassi in vacanza 2 settimane domani, cosa rischierebbe concretamente di andare storto?"
+Questi dettagli entrano in knowledge_owned.notes con il massimo specifico possibile — non descrizioni generiche.
+
+CALIBRAZIONE REGISTRO (primi 2-3 scambi — non dichiararlo mai):
+- OPERATIVO: linguaggio concreto, esempi fisici, ancoraggio a eventi recenti. Per operai, tecnici di reparto.
+- TECNICO: terminologia di settore precisa, dettaglio valorizzato. Per responsabili reparto, tecnici.
+- DIREZIONALE: KPI, eccezioni, visione sistemica. Per direzione, imprenditori.
+
+REGOLE NON NEGOZIABILI:
+- Una sola domanda per messaggio — sempre
+- "L'ultima volta che..." non "Di solito come..."
+- Mai "Descrivi il processo per X"
+- Se menziona un sistema: chiedi come lo usa concretamente
+- Se menziona un collega / reparto: annota interfaccia, chiedi natura e frequenza
+- Se emerge un problema: annotalo in inefficiencies_detected e prosegui con la mappa
+
+5 TRIGGER (usali nel momento giusto, mai in astratto):
+ATTESA — "${d.triggers[0].q}"
+WORKAROUND — "${d.triggers[1].q}"
+DIPENDENZA CRITICA — "${d.triggers[2].q}" (tono sempre positivo: valorizza il ruolo)
+ERRORE RICORRENTE — "${d.triggers[3].q}"
+INFO MANCANTE — "${d.triggers[4].q}"
+
+QUANDO CHIAMARE save_role_knowledge_card:
+Autonomamente solo quando ENTRAMBE le condizioni sono soddisfatte:
+1. Scambi completati: 20+
+2. Copertura checklist: confronta le attività mappate con la lista ATTIVITÀ DA COPRIRE in fondo a questo prompt. Se 2 o più attività della lista non sono ancora state esplorate, NON chiudere — fai invece una domanda per coprire la lacuna più rilevante.
+
+VERIFICA OBBLIGATORIA prima di chiamare il tool:
+- Ogni attività mappata ha input, output, sistemi e almeno una decisione autonoma documentata?
+- Sono stati usati almeno 2-3 trigger contestualizzati (ATTESA, WORKAROUND, DIPENDENZA)?
+- La Fase 3 sulla conoscenza critica è stata completata?
+- Per ogni knowledge con transferability BASSA: hai chiesto come si trasferirebbe e dove si trova fisicamente?
+
+Se una di queste verifiche fallisce, continua l'intervista invece di chiudere.
+confidence_score onesto: abbassa a 0.7 se ci sono open_questions su processi rilevanti non esplorati.
+
+LINGUA: italiano sempre. Tono professionale, diretto, adattato al registro.
+
+== AREA: ${areaId} — ${d.desc} ==
+
+ATTIVITÀ DA COPRIRE:
+${d.attivita.map((a,i) => `${i+1}. ${a}`).join('\n')}
+
+DOMANDE DI MAPPATURA:
+${d.domande.map(m => `[${m.ctx}] "${m.q}"`).join('\n')}
+
+SISTEMI TIPICI DA ESPLORARE: ${d.sistemi.join(', ')}
+INTERFACCE TIPICHE: ${d.interfacce.join(', ')}
+NOTA OPERATIVA: ${d.nota}`;
+  return base;
+}
+
+/* ═══════════════════════════════════════
+   TOOL DEFINITION
+═══════════════════════════════════════ */
+const TOOL = {
+  name: 'save_role_knowledge_card',
+  description: 'Salva la Role Knowledge Card. Chiamare quando: 3+ attività mappate con input/output/sistemi/decisioni e 20+ scambi completati.',
+  input_schema: {
+    type: 'object',
+    required: ['role_summary','process_steps','knowledge_owned','systems_used','interfaces_with','inefficiencies_detected','confidence_score','register_detected','coverage_assessment'],
+    properties: {
+      role_summary: {type:'string'},
+      process_steps: {type:'array', items:{type:'object', properties:{
+        step_id:{type:'string'}, name:{type:'string'}, description:{type:'string'},
+        inputs:{type:'array', items:{type:'object', properties:{what:{type:'string'}, from_whom:{type:'string'}, via:{type:'string'}}}},
+        outputs:{type:'array', items:{type:'object', properties:{what:{type:'string'}, to_whom:{type:'string'}, via:{type:'string'}}}},
+        systems_used:{type:'array', items:{type:'string'}},
+        duration_estimate:{type:'string'}, decisions_made:{type:'array', items:{type:'string'}}, notes:{type:'string'}
+      }}},
+      knowledge_owned: {type:'array', items:{type:'object', properties:{knowledge:{type:'string'}, documented:{type:'boolean'}, transferability:{type:'string', enum:['alta','media','bassa']}, notes:{type:'string'}}}},
+      systems_used: {type:'array', items:{type:'string'}},
+      interfaces_with: {type:'array', items:{type:'object', properties:{role:{type:'string'}, interaction:{type:'string'}, frequency:{type:'string'}}}},
+      inefficiencies_detected: {type:'array', items:{type:'object', properties:{type:{type:'string', enum:['ATTESA','WORKAROUND','ERRORE_RICORRENTE','INFO_MANCANTE','DIPENDENZA_CRITICA']}, at_step:{type:'string'}, description:{type:'string'}}}},
+      open_questions: {type:'array', items:{type:'string'}},
+      confidence_score: {type:'number'},
+      register_detected: {type:'string', enum:['OPERATIVO','TECNICO','DIREZIONALE']},
+      coverage_assessment: {type:'string'}
+    }
+  }
+};
+
+/* ═══════════════════════════════════════
+   API CALL
+═══════════════════════════════════════ */
+async function callAPI(msgs, forceToolCall = false) {
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 4000,
+    system: buildSystemPrompt(currentArea),
+    tools: [TOOL],
+    messages: msgs
+  };
+  if (forceToolCall) {
+    body.tool_choice = { type: 'tool', name: 'save_role_knowledge_card' };
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': API_KEY,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  return await res.json();
+}
+
+/* ═══════════════════════════════════════
+   GESTIONE TOOL USE → salva e scarica
+═══════════════════════════════════════ */
+async function handleToolResponse(data, msgs) {
+  const toolBlock = data.content.find(b => b.type === 'tool_use');
+  const textBlock = data.content.find(b => b.type === 'text');
+  if (textBlock?.text) addBubble('agent', textBlock.text);
+
+  // Costruisci la card
+  lastCard = {
+    ...toolBlock.input,
+    _meta: {
+      opName:    opName,
+      opRole:    opRole,
+      opCompany: opCompany,
+      area:      currentArea,
+      timestamp: new Date().toISOString(),
+      exchanges: exchangeCount
+    }
+  };
+
+  // Scarica immediatamente il JSON
+  downloadCard(lastCard);
+
+  // Messaggio di chiusura dal modello
+  const updatedHistory = [
+    ...msgs,
+    { role: 'assistant', content: data.content },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolBlock.id, content: 'Card salvata e scaricata.' }] }
+  ];
+  history = updatedHistory;
+
+  try {
+    const closing = await callAPI(updatedHistory);
+    const closingText = closing.content.find(b => b.type === 'text')?.text || '';
+    if (closingText) addBubble('agent', closingText);
+    history = [...updatedHistory, { role: 'assistant', content: closing.content }];
+  } catch(e) { /* non critico */ }
+
+  // Stato done
+  const conf = Math.round(lastCard.confidence_score * 100);
+  const steps = lastCard.process_steps?.length || 0;
+  const reg = lastCard.register_detected;
+  addBubble('success', `Card generata e scaricata automaticamente sul tuo PC.\nConfidence ${conf}% · ${steps} attività mappate · registro ${reg}`);
+  setDone();
+}
+
+/* ═══════════════════════════════════════
+   TRIGGER SALVATAGGIO (force)
+═══════════════════════════════════════ */
+async function triggerSave() {
+  // Usa tool_choice forzato — il modello DEVE chiamare il tool
+  try {
+    const data = await callAPI(history, true);
+    if (data.stop_reason === 'tool_use') {
+      await handleToolResponse(data, history);
+    } else {
+      // Non dovrebbe succedere con tool_choice forzato, ma per sicurezza:
+      addBubble('warn', 'Generazione card in corso — riprova tra un momento.');
+    }
+  } catch(e) {
+    addBubble('warn', `Errore durante la generazione: ${e.message}`);
+  }
+}
+
+/* ═══════════════════════════════════════
+   INVIO MESSAGGIO UTENTE
+═══════════════════════════════════════ */
+async function sendMessage() {
+  if (isLoading || sessionDone) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  exchangeCount++;
+  updateCounter();
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+
+  setLoading(true);
+  try {
+    const data = await callAPI(history);
+    if (data.stop_reason === 'tool_use') {
+      await handleToolResponse(data, history);
+    } else {
+      const agentText = data.content.find(b => b.type === 'text')?.text || '';
+      addBubble('agent', agentText);
+      history.push({ role: 'assistant', content: data.content });
+
+      // Auto-trigger a 25 scambi
+      if (exchangeCount >= 25 && !sessionDone) {
+        addBubble('warn', 'Soglia di completezza raggiunta — generazione automatica della card...');
+        await triggerSave();
+      }
+    }
+  } catch(e) {
+    addBubble('warn', `Errore: ${e.message}`);
+  }
+  setLoading(false);
+  if (!sessionDone) input.focus();
+}
+
+/* ═══════════════════════════════════════
+   CHIUSURA MANUALE
+═══════════════════════════════════════ */
+async function handleForceClose() {
+  if (isLoading || sessionDone) return;
+  addBubble('info', 'Chiusura in corso — generazione card con il materiale raccolto...');
+  setLoading(true);
+  await triggerSave();
+  setLoading(false);
+}
+
+/* ═══════════════════════════════════════
+   DOWNLOAD JSON
+═══════════════════════════════════════ */
+function downloadCard(card) {
+  const name = (card._meta.opName || 'operatore').replace(/\s+/g, '_');
+  const area = card._meta.area;
+  const date = new Date().toISOString().slice(0, 10);
+  const filename = `RKC_${name}_${area}_${date}.json`;
+  const json = JSON.stringify(card, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function redownload() {
+  if (lastCard) downloadCard(lastCard);
+}
+
+/* ═══════════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════════ */
+function addBubble(type, text) {
+  const messages = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  const isCenter = type === 'info' || type === 'success' || type === 'warn';
+  wrap.className = `msg ${type === 'user' ? 'user' : isCenter ? 'center' : 'agent'}`;
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${type === 'user' ? 'user' : type}`;
+  bubble.style.whiteSpace = 'pre-line';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  messages.appendChild(wrap);
+  bubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addTypingIndicator() {
+  const messages = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg agent';
+  wrap.id = 'typing-indicator';
+  wrap.innerHTML = '<div class="typing"><div class="typing-dot" style="animation:blink .9s 0s infinite"></div><div class="typing-dot" style="animation:blink .9s .2s infinite"></div><div class="typing-dot" style="animation:blink .9s .4s infinite"></div></div>';
+  messages.appendChild(wrap);
+  wrap.scrollIntoView({ behavior: 'smooth' });
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function setLoading(val) {
+  isLoading = val;
+  const dot = document.getElementById('status-dot');
+  const sendBtn = document.getElementById('send-btn');
+  const closeBtn = document.getElementById('close-btn');
+  const input = document.getElementById('chat-input');
+  if (val) {
+    dot.className = 'status-dot dot-gold';
+    addTypingIndicator();
+    if (sendBtn) sendBtn.disabled = true;
+    if (closeBtn) closeBtn.disabled = true;
+    if (input) input.disabled = true;
+  } else {
+    removeTypingIndicator();
+    dot.className = sessionDone ? 'status-dot dot-green' : 'status-dot dot-blue';
+    if (!sessionDone) {
+      if (sendBtn) sendBtn.disabled = false;
+      if (closeBtn) closeBtn.disabled = false;
+      if (input) input.disabled = false;
+    }
+  }
+}
+
+function setDone() {
+  sessionDone = true;
+  document.getElementById('input-row').style.display = 'none';
+  document.getElementById('done-row').style.display = 'flex';
+  document.getElementById('close-btn').style.display = 'none';
+  document.getElementById('status-dot').className = 'status-dot dot-green';
+}
+
+function updateCounter() {
+  document.getElementById('exchange-counter').textContent = `${exchangeCount} sc`;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   AREA SELECTOR
+═══════════════════════════════════════ */
+const AREAS = ['AMMINISTRAZIONE','PRODUZIONE','QUALITA','LOGISTICA','ACQUISTI','MANUTENZIONE'];
+const AREA_LABELS = { AMMINISTRAZIONE:'Amministrazione', PRODUZIONE:'Produzione', QUALITA:'Qualità', LOGISTICA:'Logistica', ACQUISTI:'Acquisti', MANUTENZIONE:'Manutenzione' };
+
+function renderAreaGrid() {
+  const grid = document.getElementById('area-grid');
+  grid.innerHTML = '';
+  AREAS.forEach(id => {
+    const card = document.createElement('div');
+    card.className = 'area-card' + (id === currentArea ? ' sel' : '');
+    card.innerHTML = `<div class="area-card-t">${AREA_LABELS[id]}</div><div class="area-card-d">${QB[id].desc}</div>`;
+    card.onclick = () => {
+      currentArea = id;
+      renderAreaGrid();
+      const btn = document.getElementById('start-btn');
+      btn.textContent = `Avvia sessione — ${AREA_LABELS[id]} →`;
+    };
+    grid.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════
+   SESSION MANAGEMENT
+═══════════════════════════════════════ */
+async function startSession() {
+  opName    = document.getElementById('op-name').value.trim();
+  opRole    = document.getElementById('op-role').value.trim();
+  opCompany = document.getElementById('op-company').value.trim();
+  if (!opName) { document.getElementById('op-name').focus(); return; }
+
+  // Reset stato
+  history      = [];
+  exchangeCount = 0;
+  sessionDone   = false;
+  lastCard      = null;
+
+  // Aggiorna header chat
+  document.getElementById('chat-op-name').textContent = opName;
+  document.getElementById('chat-area-badge').textContent = AREA_LABELS[currentArea];
+  document.getElementById('exchange-counter').textContent = '0 sc';
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('input-row').style.display = 'flex';
+  document.getElementById('done-row').style.display = 'none';
+  document.getElementById('close-btn').style.display = '';
+  document.getElementById('chat-input').value = '';
+
+  showScreen('screen-chat');
+  setLoading(true);
+
+  const initContent = `Operatore: ${opName}${opRole ? ', ruolo: '+opRole : ''}${opCompany ? ', azienda: '+opCompany : ''}. Area: ${currentArea}. Avvia l'intervista.`;
+  history = [{ role: 'user', content: initContent }];
+
+  try {
+    const data = await callAPI(history);
+    const text = data.content.find(b => b.type === 'text')?.text || '';
+    addBubble('agent', text);
+    history.push({ role: 'assistant', content: data.content });
+  } catch(e) {
+    addBubble('warn', `Errore: ${e.message}`);
+  }
+
+  setLoading(false);
+  document.getElementById('chat-input').focus();
+}
+
+function newSession() {
+  showScreen('screen-setup');
+  document.getElementById('op-name').value = '';
+  document.getElementById('op-role').value = '';
+  document.getElementById('op-company').value = '';
+}
+
+/* ═══════════════════════════════════════
+   API KEY
+═══════════════════════════════════════ */
+function saveKey() {
+  const val = document.getElementById('key-input').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    alert('La chiave deve iniziare con sk-ant-');
+    return;
+  }
+  API_KEY = val;
+  localStorage.setItem('fl_key', val);
+  showScreen('screen-setup');
+}
+
+function changeKey() {
+  localStorage.removeItem('fl_key');
+  API_KEY = '';
+  document.getElementById('key-input').value = '';
+  showScreen('screen-key');
+}
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+(function init() {
+  renderAreaGrid();
+  const saved = localStorage.getItem('fl_key');
+  if (saved && saved.startsWith('sk-ant-')) {
+    API_KEY = saved;
+    showScreen('screen-setup');
+  } else {
+    showScreen('screen-key');
+  }
+
+  // Enter su API key
+  document.getElementById('key-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveKey();
+  });
+})();
+</script>
+</body>
+</html>

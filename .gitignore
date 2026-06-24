@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Env / secrets
+.env
+
+# Runtime data (profiles.json + companies.json are committed; sessions/results are not)
+data/sessions/
+data/results/
+
+# IDE
+.idea/
+.vscode/
